@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 env:
-  BASE_ASSETS_URL: https://files.catbox.moe/k1mhsq.gz
+  BASE_ASSETS_URL: https://files.catbox.moe/hj8oe6.gz
 
 jobs:
   build-apk:
@@ -37,7 +37,7 @@ jobs:
           cp -rn /tmp/base/. . || true
 
       - name: Instalar dependencias
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: Compilar juego web (tsc + vite)
         run: npm run build
