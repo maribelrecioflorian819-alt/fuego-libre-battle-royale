@@ -1,0 +1,86 @@
+name: Build Android APK (Fuego Libre)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  BASE_ASSETS_URL: https://files.catbox.moe/k1mhsq.gz
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Restaurar assets y módulos base que no estén en el checkout
+        run: |
+          mkdir -p /tmp/base
+          curl -fL --retry 3 "$BASE_ASSETS_URL" -o /tmp/base.tar.gz
+          tar -xzf /tmp/base.tar.gz -C /tmp/base
+          cp -rn /tmp/base/. . || true
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Compilar juego web (tsc + vite)
+        run: npm run build
+
+      - name: Preparar proyecto Android Capacitor
+        run: |
+          npx cap add android
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          if 'android:screenOrientation' not in s:
+              s = s.replace('android:label="@string/title_activity_main"',
+                            'android:label="@string/title_activity_main"\n            android:screenOrientation="sensorLandscape"', 1)
+          p.write_text(s)
+          b = Path('android/app/build.gradle')
+          bs = b.read_text().replace('versionCode 1', 'versionCode 2').replace('versionName "1.0"', 'versionName "1.1.0"')
+          b.write_text(bs)
+          PY
+          npx cap sync android
+
+      - name: Compilar APK debug firmado
+        run: |
+          cd android
+          chmod +x gradlew
+          sh gradlew assembleDebug --no-daemon
+          cd ..
+          cp android/app/build/outputs/apk/debug/app-debug.apk FuegoLibre-BattleRoyale.apk
+          ls -lh FuegoLibre-BattleRoyale.apk
+
+      - name: Subir APK como artefacto del workflow
+        uses: actions/upload-artifact@v4
+        with:
+          name: FuegoLibre-APK
+          path: FuegoLibre-BattleRoyale.apk
+
+      - name: Publicar / actualizar APK en GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: Fuego Libre v1.1.0 — APK Android
+          body: |
+            APK de **Fuego Libre v1.1.0** generado automáticamente.
+            Incluye apuntado asistido configurable, dificultad de IA (Fácil / Normal / Difícil) y estadísticas de perfil en el lobby.
+            Instálalo en Android permitiendo «Instalar apps desconocidas» (está firmado con certificado de depuración).
+          files: FuegoLibre-BattleRoyale.apk

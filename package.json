@@ -1,0 +1,29 @@
+{
+  "name": "fuego-libre-portal-fps",
+  "private": true,
+  "version": "1.1.0",
+  "description": "Fuego Libre v1.1 — Battle Royale y Portales 4v4 (Three.js + TypeScript + APK Android Capacitor)",
+  "scripts": {
+    "build": "tsc && vite build",
+    "dev": "tsc && vite",
+    "watch": "tsc --watch",
+    "start": "python3 -m http.server 8741",
+    "verify": "node verify/screenshot.mjs",
+    "preview": "python3 -m http.server 8741 -d dist",
+    "android:sync": "npm run build && cap sync android",
+    "android:apk": "npm run build && cap sync android && cd android && gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "react": "latest",
+    "react-dom": "latest",
+    "three": "0.169.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0",
+    "@types/three": "^0.169.0",
+    "typescript": "^5.9.3",
+    "vite": "latest"
+  }
+}
